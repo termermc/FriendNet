@@ -17,8 +17,8 @@ import (
 	"friendnet.org/server/blacklist"
 	"friendnet.org/server/storage"
 	"github.com/quic-go/quic-go"
-	mcfpassword "github.com/termermc/go-mcf-password"
 	"google.golang.org/protobuf/proto"
+	phc "pkg.termer.net/phc-password"
 )
 
 var ErrRoomClosed = errors.New("room closed")
@@ -482,7 +482,7 @@ func (r *Room) VerifyAccountPassword(ctx context.Context, username common.Normal
 		return false, ErrNoSuchAccount
 	}
 
-	matches, needsRehash, err := mcfpassword.VerifyPassword(password, record.PasswordHash)
+	matches, needsRehash, err := phc.VerifyPassword(password, record.PasswordHash)
 	if err != nil {
 		return false, fmt.Errorf(`failed to verify password for account %q@%q in VerifyAccountPassword: %w`,
 			username.String(),
@@ -494,7 +494,7 @@ func (r *Room) VerifyAccountPassword(ctx context.Context, username common.Normal
 	// Rehash if needed.
 	if needsRehash {
 		var hash string
-		hash, err = mcfpassword.HashPassword(password)
+		hash, err = phc.HashPassword(password)
 		if err != nil {
 			return false, fmt.Errorf(`failed to rehash password for account %q@%q in VerifyAccountPassword: %w`,
 				username.String(),

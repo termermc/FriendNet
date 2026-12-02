@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"friendnet.org/common"
-	mcfpassword "github.com/termermc/go-mcf-password"
+	phc "pkg.termer.net/phc-password"
 )
 
 const specialChars = "!?@#$%^&*()_+-=[]{}|;':\",.<>/"
@@ -204,7 +204,7 @@ func HashWithRequirements(username common.NormalizedUsername, password string, r
 		return "", err
 	}
 
-	hash, err := mcfpassword.HashPassword(password)
+	hash, err := phc.HashPassword(password)
 	if err != nil {
 		return "", err
 	}

@@ -18,7 +18,7 @@ import (
 	"friendnet.org/common"
 	"friendnet.org/server/config"
 	"friendnet.org/server/storage"
-	mcfpassword "github.com/termermc/go-mcf-password"
+	phc "pkg.termer.net/phc-password"
 )
 
 // AuthStatus are types of authentication response statuses.
@@ -97,7 +97,7 @@ func (p *AccountAuthProvider) Authenticate(
 	// Check password.
 	var matches bool
 	var needsRehash bool
-	matches, needsRehash, err = mcfpassword.VerifyPassword(password, accountRec.PasswordHash)
+	matches, needsRehash, err = phc.VerifyPassword(password, accountRec.PasswordHash)
 	if err != nil {
 		return res, fmt.Errorf(`failed to verify password for account with room %q and username %q: %w`,
 			room.String(),
@@ -114,7 +114,7 @@ func (p *AccountAuthProvider) Authenticate(
 	// Rehash password if necessary.
 	if needsRehash {
 		var newHash string
-		newHash, err = mcfpassword.HashPassword(password)
+		newHash, err = phc.HashPassword(password)
 		if err != nil {
 			return res, fmt.Errorf(`failed to rehash password for account with room %q and username %q: %w`,
 				room.String(),

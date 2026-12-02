@@ -16,7 +16,7 @@ import (
 	"connectrpc.com/connect"
 	"friendnet.org/common/webserver"
 	"github.com/coder/websocket"
-	"github.com/termermc/http-over-websocket/hows-go"
+	"pkg.termer.net/hows"
 )
 
 // RpcServerConfig is the configuration for a single RPC server instance.
