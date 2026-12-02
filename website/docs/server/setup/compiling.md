@@ -6,7 +6,7 @@ To compile the FriendNet server, you need the following prerequisites:
 - [Node.js](https://nodejs.org/en) 24.0 or higher (unless you skip the admin UI)
 - [Git](https://git-scm.com/)
 
-On Windows, substitute `./build` with `build.bat`.
+On Windows, substitute `./build` with `build.bat` (or `build.ps1` for PowerShell).
 
 First, clone the repository:
 
