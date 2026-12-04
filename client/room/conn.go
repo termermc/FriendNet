@@ -225,21 +225,25 @@ func NewConn(
 		return nil, err
 	}
 
-	serverVer, err := negotiateVersion(conn, clientVer)
-	if err != nil {
-		ctxCancel()
-		return nil, err
-	}
-	err = authenticate(conn, creds)
-	if err != nil {
+	// If setup fails, this function cleans up the connection and context.
+	fail := func(err error) (*Conn, error) {
+		_ = conn.CloseWithReason("connection setup failed")
 		ctxCancel()
 		return nil, err
 	}
 
+	serverVer, err := negotiateVersion(conn, clientVer)
+	if err != nil {
+		return fail(err)
+	}
+	err = authenticate(conn, creds)
+	if err != nil {
+		return fail(err)
+	}
+
 	directPart, err := directMgr.CreatePartition(directPartitionName)
 	if err != nil {
-		ctxCancel()
-		return nil, err
+		return fail(err)
 	}
 
 	c := &Conn{
@@ -342,7 +346,6 @@ func (c *Conn) pingLoop() {
 					"err", err,
 				)
 			}
-			_, _ = c.serverConn.SendAndReceive(pb.MsgType_MSG_TYPE_PING, &pb.MsgPing{})
 		}
 	}
 }
