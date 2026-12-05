@@ -512,44 +512,32 @@ func (p *Partition) Close() error {
 	default:
 	}
 
-	// Cancel before closing channels to unblock waiting channel sends without a panic.
+	// Unblock waiting channel sends without a panic.
+	// We don't close channels because that would potentially cause a race between p.ctx.Done() and pending sends on a
+	// now-closed channel. If sending on the closed channel wins, it will panic.
+	// The channels will be garbage collected later.
 	p.ctxCancel()
-	close(p.connChan)
-	close(p.serverOpenChan)
-	close(p.serverCloseChan)
 
 	p.m.mu.Lock()
 	delete(p.m.partitions, p.id)
 	p.m.mu.Unlock()
 
-	// If there is a conn that was not accepted, close it now.
-	select {
-	case conn := <-p.connChan:
-		if conn == nil {
-			break
-		}
-		_ = conn.InternalError()
-	default:
-		break
-	}
-
-	// Clean up owned servers.
+	// We collect owned servers first, then close them outside the locks.
+	// If we close them while locked, that not only prolongs the locking time, but it also causes a deadlock because
+	// Server.Close calls Manager.lockAndRemoveServer, which also locks p.m.mu.
 	p.ownedServersMu.Lock()
-	defer p.ownedServersMu.Unlock()
-	if len(p.ownedServers) == 0 {
-		return nil
-	}
-
-	p.m.mu.Lock()
-	defer p.m.mu.Unlock()
+	p.m.mu.RLock()
+	toClose := make([]*Server, 0, len(p.ownedServers))
 	for addrPort := range p.ownedServers {
-		srv, has := p.m.servers[addrPort]
-		if !has {
-			continue
+		if srv, has := p.m.servers[addrPort]; has {
+			toClose = append(toClose, srv)
 		}
+	}
+	p.m.mu.RUnlock()
+	p.ownedServersMu.Unlock()
 
+	for _, srv := range toClose {
 		_ = srv.Close()
-		delete(p.m.servers, addrPort)
 	}
 
 	return nil
