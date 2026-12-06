@@ -72,6 +72,8 @@ type ConnNanny struct {
 	shouldReconnect bool
 	connOrNil       *room.Conn
 
+	isDaemonRunning bool
+
 	backoffWaker context.CancelFunc
 
 	state ConnState
@@ -118,6 +120,7 @@ func NewConnNanny(
 		openCh: make(chan struct{}),
 
 		shouldReconnect: true,
+		isDaemonRunning: true,
 
 		backoffWaker: func() {},
 
@@ -286,6 +289,7 @@ func (n *ConnNanny) daemon() {
 			n.setStateNoLock(ConnStateClosed)
 			n.openCh = make(chan struct{})
 			shouldRestart := !n.isClosed && n.shouldReconnect
+			n.isDaemonRunning = shouldRestart
 			n.mu.Unlock()
 
 			if orphanedConn != nil {
@@ -300,15 +304,12 @@ func (n *ConnNanny) daemon() {
 
 	for {
 		n.mu.Lock()
-		if n.isClosed {
-			n.mu.Unlock()
-			return
-		}
-		if !n.shouldReconnect {
-			n.mu.Unlock()
+		if n.isClosed || !n.shouldReconnect {
 			// Return, not doing anything until either Close() or Connect() flips shouldReconnect.
 			// We don't have a dedicated "reconnect signal" channel yet; simplest
 			// is to just return and let Connect() start a new daemon if desired.
+			n.isDaemonRunning = false
+			n.mu.Unlock()
 			return
 		}
 		n.setStateNoLock(ConnStateOpening)
@@ -449,13 +450,17 @@ func (n *ConnNanny) Connect() {
 		n.mu.Unlock()
 		return
 	}
-	was := n.shouldReconnect
 	n.shouldReconnect = true
 	n.backoffWaker()
+
+	// If the daemon has exited, start it again.
+	// It may still be running (such as if a disconnect was followed by a reconnect quicker than it could observe), in
+	// which case we don't want to start a new daemon that would compete with the existing one.
+	startDaemon := !n.isDaemonRunning
+	n.isDaemonRunning = true
 	n.mu.Unlock()
 
-	// If we were previously disconnected (daemon returned), start it again.
-	if !was {
+	if startDaemon {
 		go n.daemon()
 	}
 }
