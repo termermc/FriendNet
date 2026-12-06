@@ -318,7 +318,9 @@ message MsgVersion {
 // If a client receives this message, it may continue the handshake process.
 message MsgVersionAccepted {
     // The server's protocol version.
-    ProtoVersion version = 1 [(buf.validate.field).required = true];
+    // This field should be marked as required, but older server versions neglected to include it.
+    // Implementers should specify this field, even though it's not explicitly marked as required.
+    ProtoVersion version = 1;
 }
 
 // Reasons for a client's version being rejected

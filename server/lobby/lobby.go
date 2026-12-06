@@ -196,7 +196,9 @@ func (l *Lobby) negotiateClientVersion(
 		return clientVer, finalErr
 	}
 
-	return clientVer, bidi.Write(pb.MsgType_MSG_TYPE_VERSION_ACCEPTED, &pb.MsgVersionAccepted{})
+	return clientVer, bidi.Write(pb.MsgType_MSG_TYPE_VERSION_ACCEPTED, &pb.MsgVersionAccepted{
+		Version: l.serverVer,
+	})
 }
 
 var ipv4Zero = netip.AddrFrom4([4]byte{0, 0, 0, 0})

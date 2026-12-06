@@ -1087,6 +1087,8 @@ func (x *MsgVersion) GetVersion() *ProtoVersion {
 type MsgVersionAccepted struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The server's protocol version.
+	// This field should be marked as required, but older server versions neglected to include it.
+	// Implementers should specify this field, even though it's not explicitly marked as required.
 	Version       *ProtoVersion `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3338,9 +3340,9 @@ const file_pb_v1_protocol_proto_rawDesc = "" +
 	"\x05patch\x18\x03 \x01(\rR\x05patch\"C\n" +
 	"\n" +
 	"MsgVersion\x125\n" +
-	"\aversion\x18\x01 \x01(\v2\x13.pb.v1.ProtoVersionB\x06\xbaH\x03\xc8\x01\x01R\aversion\"K\n" +
-	"\x12MsgVersionAccepted\x125\n" +
-	"\aversion\x18\x01 \x01(\v2\x13.pb.v1.ProtoVersionB\x06\xbaH\x03\xc8\x01\x01R\aversion\"\xad\x01\n" +
+	"\aversion\x18\x01 \x01(\v2\x13.pb.v1.ProtoVersionB\x06\xbaH\x03\xc8\x01\x01R\aversion\"C\n" +
+	"\x12MsgVersionAccepted\x12-\n" +
+	"\aversion\x18\x01 \x01(\v2\x13.pb.v1.ProtoVersionR\aversion\"\xad\x01\n" +
 	"\x12MsgVersionRejected\x125\n" +
 	"\aversion\x18\x01 \x01(\v2\x13.pb.v1.ProtoVersionB\x06\xbaH\x03\xc8\x01\x01R\aversion\x125\n" +
 	"\x06reason\x18\x02 \x01(\x0e2\x1d.pb.v1.VersionRejectionReasonR\x06reason\x12\x1d\n" +
